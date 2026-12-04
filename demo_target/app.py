@@ -6,7 +6,8 @@
 - Oturum = istek: X-Request-ID (yoksa üretilir) logların session_key'idir.
 - Veri ve geçici dosyalar DEMO_VAR_DIR'dedir (compose'ta 64 MB tmpfs: gerçek ENOSPC, host güvende).
 - Kaynak uyarıları (disk/bellek ≥ %80) istek içinde loglanır: kademeli arızaların erken sinyali.
-- /health ve /fault/* log üretmez; arıza enjeksiyonu logdan anlaşılmasın (etiket sızıntısı).
+- /health, /fault/* ve deneyin ölçüm istekleri (X-Request-ID "probe-...") log üretmez: arıza
+  enjeksiyonu ve ölçüm aracı logdan anlaşılmasın, modele sinyal vermesin (etiket sızıntısı).
 - /fault/* yalnızca FAULTS_ENABLED=true iken vardır (REM-02 enjektörü kullanır).
 """
 
@@ -33,6 +34,7 @@ FAULTS_ENABLED = os.environ.get("FAULTS_ENABLED") == "true"
 WARN_PCT = 80.0
 DEGRADED_PCT = 90.0
 SILENT = ("/health", "/fault")
+PROBE_PREFIX = "probe-"  # X-Request-ID'si bununla başlayan ölçüm istekleri log üretmez
 REQUEST_ID = re.compile(r"[A-Za-z0-9-]{1,64}")
 CHUNK = 1 << 20
 
@@ -137,7 +139,9 @@ async def _request_context(request: Request, call_next):
         await asyncio.sleep(3600)  # yanıt vermeme: bağlantı açık kalır, istemci zaman aşımına düşer
     rid = request.headers.get("x-request-id", "")
     token = logs.request_id.set(rid if REQUEST_ID.fullmatch(rid) else uuid.uuid4().hex)
-    silent = path.startswith(SILENT)
+    # Deneyin ölçüm istekleri (demo_target.inject.probe) de sessiz: ölçüm aracı sistemi etkilemesin.
+    silent = path.startswith(SILENT) or rid.startswith(PROBE_PREFIX)
+    quiet_token = logs.quiet.set(silent)  # handler'ların kendi logları da Kafka'ya gitmesin
     start = time.perf_counter()
     try:
         if not silent:
@@ -153,6 +157,7 @@ async def _request_context(request: Request, call_next):
             http.info("request done %d in %d ms", response.status_code, ms)
         return response
     finally:
+        logs.quiet.reset(quiet_token)
         logs.request_id.reset(token)
 
 

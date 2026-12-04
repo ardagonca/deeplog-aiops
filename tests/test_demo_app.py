@@ -96,3 +96,9 @@ def test_fill_fault_writes_junk_until_stopped(demo):
         assert __import__("time").monotonic() < deadline
     client.post("/fault/clear")
     assert list(module.tmp_dir().glob("junk-*.bin"))  # temizlik Remediator'ın işi
+
+
+def test_probe_requests_are_silent(demo):
+    _, client, sent = demo
+    assert client.get("/api/report", headers={"X-Request-ID": "probe-abc"}).is_success
+    assert sent == []  # ölçüm aracı modele sinyal vermez

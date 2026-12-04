@@ -18,6 +18,8 @@ from datetime import datetime, timezone
 from ingestion.schemas import LogEvent
 
 request_id: contextvars.ContextVar[str | None] = contextvars.ContextVar("request_id", default=None)
+# İstek sessizse (sağlık, arıza ucu, ölçüm isteği) Kafka'ya kayıt gitmez; konsola gider.
+quiet: contextvars.ContextVar[bool] = contextvars.ContextVar("quiet", default=False)
 
 
 class LineFormatter(logging.Formatter):
@@ -37,6 +39,8 @@ class KafkaLogHandler(logging.Handler):
         self.setFormatter(LineFormatter())
 
     def emit(self, record: logging.LogRecord) -> None:
+        if quiet.get():
+            return
         try:
             key = request_id.get()
             event = LogEvent(
