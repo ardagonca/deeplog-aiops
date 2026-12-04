@@ -44,7 +44,9 @@ STREAMS = (
     Stream(
         "logs.raw", LogEvent, "/datalake/raw/logs", "/datalake/quarantine/logs",
         "logs", "quarantine", ("date", "hour"), os.environ.get("INGEST_TRIGGER", "30 seconds"),
-        fail_on_data_loss=True,  # ana veri: kayıp sessizce geçilmez (K2)
+        # ana veri: kayıp sessizce geçilmez (K2). Kayıp aralık raporlandıktan sonra tek seferlik
+        # atlamak için INGEST_LOGS_FAIL_ON_DATA_LOSS=false (runbook, risk R-14)
+        fail_on_data_loss=os.environ.get("INGEST_LOGS_FAIL_ON_DATA_LOSS", "true") != "false",
     ),
     # Metrikler gerçek zamanlı olarak Kafka'dan okunur (Remediator); HDFS kopyası toplu analiz
     # içindir. 5 dk'lık tetikleyici, 5 sn'lik ölçümlerin binlerce küçük dosyaya bölünmesini önler.

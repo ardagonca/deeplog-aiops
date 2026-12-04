@@ -204,6 +204,9 @@ services:
     init: true
     restart: on-failure
     command: ["/opt/deeplog/jobs/ingest_raw.py"]
+    environment:
+      PYTHONPATH: /opt/deeplog
+      INGEST_LOGS_FAIL_ON_DATA_LOSS: ${INGEST_LOGS_FAIL_ON_DATA_LOSS:-true}  # R-14, runbook
     ports:
       - "127.0.0.1:4040:4040"
     depends_on:

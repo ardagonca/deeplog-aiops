@@ -1,0 +1,62 @@
+{
+  "disk": {
+    "runs": 1,
+    "success": 1,
+    "success_wilson95": [
+      0.20654329147389294,
+      1.0
+    ],
+    "fault_type_ok": 1,
+    "prevented_failure": 1,
+    "k6_p50": 3.915,
+    "k6_p95": 3.915,
+    "alert_to_command_max": 58.237,
+    "ttr_p50": 60.267,
+    "ttr_p95": 60.267
+  },
+  "leak": {
+    "runs": 1,
+    "success": 0,
+    "success_wilson95": [
+      0.0,
+      0.7934567085261071
+    ],
+    "fault_type_ok": 0,
+    "prevented_failure": 0,
+    "k6_p50": null,
+    "k6_p95": null,
+    "alert_to_command_max": null,
+    "ttr_p50": null,
+    "ttr_p95": null
+  },
+  "kill": {
+    "runs": 1,
+    "success": 1,
+    "success_wilson95": [
+      0.20654329147389294,
+      1.0
+    ],
+    "fault_type_ok": 1,
+    "prevented_failure": 0,
+    "k6_p50": 0.427,
+    "k6_p95": 0.427,
+    "alert_to_command_max": 10.884,
+    "ttr_p50": 13.246,
+    "ttr_p95": 13.246
+  },
+  "hang": {
+    "runs": 1,
+    "success": 0,
+    "success_wilson95": [
+      0.0,
+      0.7934567085261071
+    ],
+    "fault_type_ok": 0,
+    "prevented_failure": 0,
+    "k6_p50": null,
+    "k6_p95": null,
+    "alert_to_command_max": null,
+    "ttr_p50": null,
+    "ttr_p95": null
+  }
+}

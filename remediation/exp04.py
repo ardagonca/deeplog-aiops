@@ -72,11 +72,13 @@ class Watch:
                 "enable.auto.commit": False,
             }
         )
-        self.consumer.subscribe(["alerts", "actions"])
+        assigned = threading.Event()
+        # Tüketiciye yalnızca poll iş parçacığı dokunur: başka iş parçacığından assignment()
+        # çağırmak poll ile kilitleniyordu. on_assign, poll'un içinde çalışır.
+        self.consumer.subscribe(["alerts", "actions"], on_assign=lambda c, p: assigned.set())
         threading.Thread(target=self._run, daemon=True).start()
-        deadline = time.time() + 30
-        while not self.consumer.assignment() and time.time() < deadline:
-            time.sleep(0.2)  # atama gelmeden başlanırsa ilk mesajlar kaçabilir
+        if not assigned.wait(30):  # atama gelmeden başlanırsa ilk mesajlar kaçabilir
+            raise RuntimeError("Kafka ataması 30 sn içinde gelmedi")
 
     def _run(self) -> None:
         while True:
