@@ -144,6 +144,51 @@ def summarize(recs: list[dict]) -> dict:
     return summary
 
 
+NAMES = {"disk": "Disk dolması", "leak": "Bellek sızıntısı", "kill": "Süreç öldürme",
+         "hang": "Yanıt vermeme"}  # fmt: skip
+
+
+def to_markdown(name: str, summary: dict, recs: list[dict]) -> str:
+    """ozet.md: remediation.exp04_report üretir; elle düzenlenmez."""
+    f = lambda v: "–" if v is None else f"{v:.1f}"  # noqa: E731
+    lines = [f"# {name}", "", "`remediation.exp04_report` üretir; elle düzenlenmez.", ""]
+    if recs and recs[0]["mode"] == "remediate":
+        k, n = sum(r["success"] for r in recs), len(recs)
+        lo, hi = wilson(k, n)
+        lines += [
+            f"- **K7** (otonom iyileştirme başarısı, hedef >= %90): {k}/{n} = {k / n:.1%} "
+            f"(95% Wilson {lo:.3f}–{hi:.3f})",
+            "",
+            "| Senaryo | Başarı (Wilson 95%) | Doğru tip | Arıza önlendi | K6 p50 / p95 (sn) "
+            "| Sinyal → komut p95 / en kötü (sn) | Herhangi alarm → komut p95 (sn) "
+            "| TTR p50 / p95 (sn) |",
+            "|---|---|---|---|---|---|---|---|",
+        ]
+        for s, v in summary.items():
+            lo, hi = v["basari_wilson95"]
+            lines.append(
+                f"| {NAMES.get(s, s)} | {v['basari']}/{v['kosu']} ({lo:.2f}–{hi:.2f}) "
+                f"| {v['dogru_ariza_tipi']} | {v['arizasiz_onlendi']} "
+                f"| {f(v['k6_p50'])} / {f(v['k6_p95'])} "
+                f"| {f(v['sinyal_komut_p95'])} / {f(v['sinyal_komut_max'])} "
+                f"| {f(v['herhangi_komut_p95'])} | {f(v['ttr_p50'])} / {f(v['ttr_p95'])} |"
+            )
+    else:
+        lines += [
+            "| Senaryo | Koşu | Ölçülen | Öncü süre medyan (sn) | min / max (sn) "
+            "| Wilcoxon p (medyan > 0) |",
+            "|---|---|---|---|---|---|",
+        ]
+        for s, v in summary.items():
+            p = v["wilcoxon_p_buyuk_0"]
+            lines.append(
+                f"| {NAMES.get(s, s)} | {v['kosu']} | {v['olculen']} | {f(v['oncu_medyan_s'])} "
+                f"| {f(v['oncu_min_s'])} / {f(v['oncu_max_s'])} "
+                f"| {'–' if p is None else f'{p:.2e}'} |"
+            )
+    return "\n".join(lines) + "\n"
+
+
 def main() -> int:
     sys.stdout.reconfigure(encoding="utf-8")
     dirs = [Path(p) for p in sys.argv[1:]]
@@ -159,7 +204,9 @@ def main() -> int:
         (d / "summary.json").write_text(
             json.dumps(summary, indent=2, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n"
         )
-        print(d.name, json.dumps(summary, indent=2, ensure_ascii=False))
+        md = to_markdown(f"EXP-04 Özeti: {d.name}", summary, recs)
+        (d / "ozet.md").write_text(md, encoding="utf-8", newline="\n")
+        print(md)
     return 0
 
 

@@ -1,0 +1,70 @@
+{
+  "disk": {
+    "kosu": 20,
+    "basari": 20,
+    "basari_wilson95": [
+      0.839,
+      1.0
+    ],
+    "dogru_ariza_tipi": 20,
+    "arizasiz_onlendi": 20,
+    "k6_p50": 1.586,
+    "k6_p95": 3.428,
+    "sinyal_komut_max": 6.605,
+    "sinyal_komut_p95": 6.563,
+    "herhangi_komut_p95": 47.858,
+    "ttr_p50": 62.682,
+    "ttr_p95": 64.646
+  },
+  "leak": {
+    "kosu": 20,
+    "basari": 20,
+    "basari_wilson95": [
+      0.839,
+      1.0
+    ],
+    "dogru_ariza_tipi": 20,
+    "arizasiz_onlendi": 0,
+    "k6_p50": 0.804,
+    "k6_p95": 1.507,
+    "sinyal_komut_max": 11.762,
+    "sinyal_komut_p95": 11.706,
+    "herhangi_komut_p95": 74.028,
+    "ttr_p50": 81.349,
+    "ttr_p95": 83.484
+  },
+  "kill": {
+    "kosu": 20,
+    "basari": 20,
+    "basari_wilson95": [
+      0.839,
+      1.0
+    ],
+    "dogru_ariza_tipi": 20,
+    "arizasiz_onlendi": 0,
+    "k6_p50": 0.245,
+    "k6_p95": 0.666,
+    "sinyal_komut_max": 10.332,
+    "sinyal_komut_p95": 10.236,
+    "herhangi_komut_p95": 10.236,
+    "ttr_p50": 11.601,
+    "ttr_p95": 14.596
+  },
+  "hang": {
+    "kosu": 20,
+    "basari": 20,
+    "basari_wilson95": [
+      0.839,
+      1.0
+    ],
+    "dogru_ariza_tipi": 20,
+    "arizasiz_onlendi": 0,
+    "k6_p50": 5.604,
+    "k6_p95": 6.133,
+    "sinyal_komut_max": 2.558,
+    "sinyal_komut_p95": 2.164,
+    "herhangi_komut_p95": 2.164,
+    "ttr_p50": 12.221,
+    "ttr_p95": 13.686
+  }
+}
