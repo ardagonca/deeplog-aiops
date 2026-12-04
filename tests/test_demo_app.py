@@ -20,6 +20,8 @@ def demo(tmp_path, monkeypatch):
     from demo_target import logs
 
     module = importlib.reload(module)  # ortam değişkenleri içe aktarmada okunur
+    # test dizini host diskinde: gerçek doluluk (ör. %87) uyarı satırı ekleyip testi bozmasın
+    monkeypatch.setattr(module, "disk_used_pct", lambda: 10.0)
     sent: list[tuple[bytes, bytes]] = []
     with TestClient(module.app) as client:
         logging.getLogger("demo").addHandler(
