@@ -27,18 +27,18 @@
 
 | Senaryo | Tür | Enjeksiyon | Log'daki sinyal | Beklenen aksiyon |
 |---|---|---|---|---|
-| Disk dolması | Kademeli | `/app/var` altındaki 64 MB tmpfs'e çöp dosya yazılır | Önce "disk usage high" uyarısı (≥ %80), sonra yazma hatası (ENOSPC) | `ansible:disk_cleanup` |
+| Disk dolması | Kademeli | `/app/var/tmp`'deki 64 MB tmpfs'e çöp dosya yazılır | Önce "disk usage high" uyarısı (≥ %80), sonra yazma hatası (ENOSPC) | `ansible:disk_cleanup` |
 | Bellek sızıntısı | Kademeli | Uygulama içinde artan bellek ayırma | Önce "memory usage high" uyarısı (≥ %80), sonra OOM ile süreç ölümü ve istemcide bağlantı hataları | `docker:restart` |
 | Süreç öldürme | Ani | `docker kill` | İstemcide "connection refused" | `docker:restart` |
 | Yanıt vermeme | Ani | Uygulama tüm istekleri bekletir | İstemcide zaman aşımı | `docker:restart` |
 
 Kademeli senaryolardaki uyarılar, servis arızalanmadan önce gelen sinyaldir. H2 (öngörü süresi > 0) bu sinyallerin DeepLog tarafından arızadan önce yakalanıp yakalanmadığıyla sınanır.
 
-**Güvenli ve gerçek disk:** Uygulamanın veri ve geçici dizinleri 64 MB'lık bir tmpfs üzerindedir. Dolduğunda gerçek ENOSPC hatası oluşur, host diski etkilenmez. tmpfs sayfaları konteynerin bellek sınırına sayıldığı için `mem_limit` 384 MB tutulur. Böylece dolu disk tek başına OOM'a yol açmaz. Swap kapalıdır (`memswap_limit = mem_limit`): açıkken sızıntı OOM yerine yavaşlamaya dönüşüyor, arıza 88 sn yerine 165 sn'de ve süreç ölmeden geliyordu (REM-02 denemesi).
+**Güvenli ve gerçek disk:** Uygulamanın geçici dizini (`/app/var/tmp`) 64 MB'lık bir tmpfs üzerindedir; siparişler (`/app/var/data`) kalıcı bir volume'dadır. *Güncelleme (04.12.2026): siparişler önce de tmpfs'teydi; her yeniden başlatmada silinip 'order not found' olayını çoğaltıyor, model bunu anormal sayıyordu (EXP-04 denemesi). Gerçek bir servis yeniden başlayınca verisini kaybetmez.* Disk doluluğu yalnızca tmpfs'i ölçer. Dolduğunda gerçek ENOSPC hatası oluşur, host diski etkilenmez. tmpfs sayfaları konteynerin bellek sınırına sayıldığı için `mem_limit` 384 MB tutulur. Böylece dolu disk tek başına OOM'a yol açmaz. Swap kapalıdır (`memswap_limit = mem_limit`): açıkken sızıntı OOM yerine yavaşlamaya dönüşüyor, arıza 88 sn yerine 165 sn'de ve süreç ölmeden geliyordu (REM-02 denemesi).
 
 **Sızıntıya karşı:**
 
-- `/fault/*` ve `/health` uçları log üretmez. Arıza uçları yalnızca `FAULTS_ENABLED=true` iken vardır ve port yalnızca `127.0.0.1`'e bağlıdır.
+- `/fault/*` ve `/health` uçları ve deneyin ölçüm istekleri (`X-Request-ID` `probe-` ile başlar) Kafka'ya log göndermez. Ölçüm istekleri yalnızca uygulama satırı ürettiği için model onları anormal buluyor ve ilk alarm zamanını bozuyordu (EXP-04 denemesi). Arıza uçları yalnızca `FAULTS_ENABLED=true` iken vardır ve port yalnızca `127.0.0.1`'e bağlıdır.
 - Arıza zamanları (`failure_time`) logdan değil, enjektörün ve sağlık gözlemcisinin kayıtlarından alınır.
 
 **Yeniden başlatma politikası:** `demo-app` `restart: "no"` ile çalışır. Çöken servisi Docker değil Remediator ayağa kaldırmalıdır; aksi halde K7 ölçülemez.

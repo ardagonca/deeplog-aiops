@@ -4,7 +4,8 @@
   DEMO_VAR_DIR=/tmp/demo uv run uvicorn demo_target.app:app --port 8000
 
 - Oturum = istek: X-Request-ID (yoksa üretilir) logların session_key'idir.
-- Veri ve geçici dosyalar DEMO_VAR_DIR'dedir (compose'ta 64 MB tmpfs: gerçek ENOSPC, host güvende).
+- Siparişler DEMO_VAR_DIR/data'da (compose'ta kalıcı volume: yeniden başlatmada veri kaybolmaz),
+  geçici dosyalar DEMO_VAR_DIR/tmp'de (64 MB tmpfs: gerçek ENOSPC, host güvende).
 - Kaynak uyarıları (disk/bellek ≥ %80) istek içinde loglanır: kademeli arızaların erken sinyali.
 - /health, /fault/* ve deneyin ölçüm istekleri (X-Request-ID "probe-...") log üretmez: arıza
   enjeksiyonu ve ölçüm aracı logdan anlaşılmasın, modele sinyal vermesin (etiket sızıntısı).
@@ -53,7 +54,7 @@ def tmp_dir() -> Path:
 
 
 def disk_used_pct() -> float:
-    usage = shutil.disk_usage(VAR)
+    usage = shutil.disk_usage(tmp_dir())  # disk dolması senaryosunun hedefi
     return round(100 * usage.used / usage.total, 1)
 
 

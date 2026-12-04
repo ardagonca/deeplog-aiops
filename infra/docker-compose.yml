@@ -346,8 +346,11 @@ services:
       FAULTS_ENABLED: ${DEMO_FAULTS_ENABLED:-true}
     volumes:
       - ..:/opt/deeplog:ro
-    tmpfs:  # gerçek ENOSPC, host diski güvende; tmpfs bellek sınırına sayılır (mem_limit buna göre)
-      - /app/var:size=64m,uid=65534,gid=65534,mode=0755
+      # Siparişler kalıcı: gerçek servis yeniden başlayınca verisini kaybetmez. tmpfs'te tutulduğunda
+      # her restart sonrası 'order not found' çoğalıyor ve model bunu anormal sayıyordu.
+      - demo_data:/app/var/data
+    tmpfs:  # geçici dizin: gerçek ENOSPC, host güvende; tmpfs bellek sınırına sayılır
+      - /app/var/tmp:size=64m,uid=65534,gid=65534,mode=0755
     ports:
       - "127.0.0.1:${DEMO_PORT:-8100}:8000"  # 8000 host'ta sık kullanılıyor
     depends_on:
@@ -463,6 +466,7 @@ volumes:
   kafka_data:
   hdfs_namenode:
   hdfs_datanode:
+  demo_data:  # demo-app siparişleri (ADR-0011)
 
 networks:
   default:
