@@ -64,28 +64,28 @@ Bu dosya projenin backlog'udur (18.11.2026'da resmi takvime göre yeniden planla
 | ID | İş | Kabul kriteri | Sa | Öncelik | Bağımlılık | Sprint |
 |---|---|---|---|---|---|---|
 | RT-01 | Tespit job'u: `logs.raw` okuma, şablon eşleştirme (HDFS_v1'de resmi şablonlar, ADR-0008; bilinmeyen şablon → `UNKNOWN`) | Şablon sözlüğü modelle aynı sürümden yükleniyor | 8 | Must | ML-07 | ✅ S3 |
-| RT-02 | Oturum durumu: son h olay ve sayım vektörü; durum zaman aşımı ([ADR-0010](adr/0010-tespit-foreachbatch.md): `foreachBatch`, durum sürücü belleğinde) | 1 saat çalışmada durum boyutu sınırlı kalıyor | 8 | Must | RT-01 | 🔶 S3 (zaman aşımı birim testli; 1 saatlik ölçüm RT-08 ile) |
+| RT-02 | Oturum durumu: son h olay ve sayım vektörü; durum zaman aşımı ([ADR-0010](adr/0010-tespit-foreachbatch.md): `foreachBatch`; durum sürücüde, her batch'ten sonra HDFS'e yazılır, RT-08) | 1 saat çalışmada durum boyutu sınırlı kalıyor | 8 | Must | RT-01 | 🔶 S3 (zaman aşımı birim testli; 1 saatlik ölçüm RT-08 ile) |
 | RT-03 | Skorlama (model worker başına bir kez yükleniyor), eşik kontrolü ve `alerts` topic'ine yazma | Alarmlar şemaya uygun | 6 | Must | RT-02 | ✅ S3 |
 | RT-04 | Gecikme ölçümü (`event_time`, `alert_time`) ve p50/p95 hesaplama betiği | – | 4 | Must | RT-03 | ✅ S4 |
 | RT-05 | Tutarlılık testleri: aynı oturumlar için offline ve streaming skorları aynı; tespit job'u `label` alanını okumuyor | Testler CI'da çalışıyor | 4 | Must | RT-03 | ✅ S4 |
-| RT-06 | EXP-03: gecikme deneyi ve trigger süresinin ayarlanması | K5 sonucu ([experiments/EXP-03/2026-11-23_1731](../experiments/EXP-03/2026-11-23_1731/ozet.md): p95 6,9 sn) | 8 | Must | RT-04 | ✅ S4 |
+| RT-06 | EXP-03: gecikme deneyi ve trigger süresinin ayarlanması | K5 sonucu ([experiments/EXP-03/2026-11-23_2002](../experiments/EXP-03/2026-11-23_2002/ozet.md): p95 6,9 sn) | 8 | Must | RT-04 | ✅ S4 |
 | RT-07 | Runbook: tespit job'u ve model sürümü değiştirme | – | 2 | Should | RT-03 | ✅ S4 |
-| RT-08 | Kalıcı tespit durumu: açık oturumlar batch sınırında HDFS'e yazılır, yeniden başlatmada yüklenir (şu an bellekte, ADR-0010) | Yeniden başlatma sonrası açık oturumlarda ek yanlış alarm yok | 6 | Should | RT-03 | M4 öncesi |
+| RT-08 | Kalıcı tespit durumu: açık oturumlar her batch'ten sonra checkpoint dizinine yazılır, yeniden başlatmada yüklenir; yeniden oynatılan batch atlanır (ADR-0010) | Yeniden başlatma sonrası açık oturumlarda ek yanlış alarm yok ([EXP-03 yeniden başlatma](../experiments/EXP-03/2026-11-23_2010-restart/ozet.md): canlı = offline %100, tekrar alarm 0) | 6 | Should | RT-03 | ✅ M4 öncesi |
 
 ## EP-5 REM — Otonom iyileştirme (M4)
 
 | ID | İş | Kabul kriteri | Sa | Öncelik | Bağımlılık | Sprint |
 |---|---|---|---|---|---|---|
-| REM-01 | Demo hedef sistem: FastAPI uygulaması; logları `logs.raw`'a gönderiyor; `/health` disk doluluğu ve sağlık durumunu dönüyor | Compose profiliyle ayağa kalkıyor | 6 | Must | INF-05 | S5 |
-| REM-02 | Arıza enjektörü: disk doldurma (kademeli), bellek sızıntısı (kademeli), süreç öldürme (ani), yanıt vermeme (ani) | Her senaryo tek komutla tetikleniyor; arıza anı (`failure_time`) kaydediliyor | 6 | Must | REM-01 | S5 |
-| REM-03 | Yük üreteci, normal log toplama ve demo iz için DeepLog eğitimi (`deeplog-demo-v1`) | Normal yükte val setinde FPR ≤ %1 | 8 | Must | REM-01, ML-09 | S5 |
-| REM-04 | Remediator: `alerts` ve `metrics.raw` tüketimi, kurallarla arıza tipi belirleme ([ADR-0005](adr/0005-remediator-ayri-servis.md)) | Kurallar için birim testleri var | 8 | Must | REM-03, RT-03 | S6 |
-| REM-05 | Aksiyonlar: Docker SDK ile restart; Ansible `disk_cleanup` playbook'u (yalnızca izinli dizinler) | Her aksiyon dry-run ve gerçek modda test edildi | 8 | Must | REM-04 | S6 |
-| REM-06 | Korumalar: allowlist, `alert_id` ile tekrar engelleme, cooldown, saatlik üst sınır, kill switch, dry-run varsayılan; her karar `actions` topic'ine yazılıyor | Her koruma için birim testi var | 6 | Must | REM-04 | S6 |
+| REM-01 | Demo hedef sistem: FastAPI uygulaması; logları `logs.raw`'a gönderiyor; `/health` disk doluluğu ve sağlık durumunu dönüyor ([ADR-0011](adr/0011-demo-sistem.md)) | Compose profiliyle ayağa kalkıyor | 6 | Must | INF-05 | ✅ S5 |
+| REM-02 | Arıza enjektörü: disk doldurma (kademeli), bellek sızıntısı (kademeli), süreç öldürme (ani), yanıt vermeme (ani) | Her senaryo tek komutla tetikleniyor; arıza anı (`failure_time`) kaydediliyor (`demo_target.inject`; ilk deneme: disk 64 sn, sızıntı 88 sn ve OOM, ani senaryolar < 1 sn) | 6 | Must | REM-01 | ✅ S5 |
+| REM-03 | Yük üreteci, normal log toplama ve demo iz için DeepLog eğitimi (`deeplog-demo-v1`) | Normal yükte val setinde FPR ≤ %1 (`deeplog-demo-v1`: val %0, test %0,006; 54 bin oturum, 9 Drain şablonu) | 8 | Must | REM-01, ML-09 | ✅ S5 |
+| REM-04 | Remediator: `alerts` ve `metrics.raw` tüketimi, kurallarla arıza tipi belirleme ([ADR-0005](adr/0005-remediator-ayri-servis.md)) | Kurallar için birim testleri var | 8 | Must | REM-03, RT-03 | ✅ S6 |
+| REM-05 | Aksiyonlar: Docker Engine API (yalıtılmış vekil) ile restart; Ansible `disk_cleanup` playbook'u (yalnızca izinli dizinler) | Her aksiyon dry-run ve gerçek modda test edildi | 8 | Must | REM-04 | ✅ S6 |
+| REM-06 | Korumalar: allowlist, `alert_id` ile tekrar engelleme, cooldown, saatlik üst sınır, kill switch, dry-run varsayılan; her karar `actions` topic'ine yazılıyor | Her koruma için birim testi var | 6 | Must | REM-04 | ✅ S6 |
 | REM-07 | Bildirim (Slack webhook; tanımlı değilse yalnızca log) | – | 2 | Could | REM-05 | S7 |
-| REM-08 | EXP-04: 4 senaryo × 20 koşu | K6, K7 ve K9 sonuçları | 10 | Must | REM-06 | S7 |
+| REM-08 | EXP-04: 4 senaryo × 20 koşu | K6, K7 ve K9 sonuçları ([remediate](../experiments/EXP-04/2026-12-04_2047-remediate/ozet.md): K7 80/80, K6 p95 ≤ 6,1 sn; [observe](../experiments/EXP-04/2026-12-08_2244-observe/ozet.md): öncü süre medyan disk 10,5 sn / leak 24,5 sn, 39/40 arızadan önce) | 10 | Must | REM-06 | S7 |
 | REM-09 | EXP-05: 2 saatlik normal yük koşusu | K8 sonucu | 3 | Must | REM-06 | S7 |
-| REM-10 | Runbook: otonom aksiyonları durdurma ve aksiyon geçmişini inceleme | – | 2 | Should | REM-06 | S7 |
+| REM-10 | Runbook: otonom aksiyonları durdurma ve aksiyon geçmişini inceleme | – | 2 | Should | REM-06 | ✅ S7 |
 
 ## EP-6 UI — Panel ve entegrasyon (M5)
 

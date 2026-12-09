@@ -6,7 +6,9 @@ Bütün komutlar `infra/` dizininde çalıştırılır. Git Bash kullanılıyors
 
 | İş | Komut |
 |---|---|
-| Hepsini başlat ve sağlıklı olmalarını bekle | `docker compose up -d --wait` |
+| Çekirdeği başlat ve sağlıklı olmalarını bekle | `docker compose up -d --wait` (Kafka, HDFS, Spark, ingest, metrik ajanı) |
+| İz A'yı (HDFS_v1 tespiti) aç | `docker compose --profile hdfs up -d --wait` |
+| İz B'yi (demo sistem) aç | `docker compose stop spark-detect` (açıksa), ardından `docker compose --profile demo up -d --wait` |
 | Durumu gör | `docker compose ps -a` |
 | Durdur (veri kalır) | `docker compose down` |
 | Uçtan uca doğrula | `bash smoke_test.sh` (yaklaşık 1 dakika) |
@@ -16,6 +18,8 @@ Bütün komutlar `infra/` dizininde çalıştırılır. Git Bash kullanılıyors
 | EXP-01 deneyi (K1, K2) | Depo kökünde `bash experiments/EXP-01/run.sh` (yaklaşık 2,5–3 saat; 12 koşu). Kısa deneme için: `bash experiments/EXP-01/run.sh "2000" 1 150`. Sonuç `experiments/EXP-01/<tarih>/ozet.md` dosyasına yazılır |
 | Arıza testleri | `bash failure_test.sh` (yaklaşık 8 dakika; servisleri bilerek çökertir, çalışan işler varken çalıştırma) |
 | Bir servisin loglarını izle | `docker compose logs -f <servis>` |
+
+**Profiller** bellek bütçesi için ayrıdır (Mimari §7): `hdfs` (İz A tespiti), `demo` (demo sistem, yük üreteci, İz B tespiti), `jobs` (tek seferlik Spark işleri). `hdfs` ve `demo` aynı anda açılmaz.
 
 Tek seferlik servisler (`kafka-init`, `hdfs-volume-init`, `hdfs-init`) her açılışta çalışıp `Exited (0)` durumunda kalır; bu normaldir. Bu servislerin işi var olan veriye dokunmadan eksik topic'leri ve dizinleri oluşturmaktır.
 
@@ -65,7 +69,7 @@ Depo kökü konteynerin `/opt/deeplog` dizinine salt okunur olarak bağlanır ve
 
 ## Tespit job'u (`spark-detect`)
 
-`spark-detect`, `logs.raw`'ı okuyup `alerts` topic'ine alarm yazar ([ADR-0009](../adr/0009-hibrit-tespit.md), [ADR-0010](../adr/0010-tespit-foreachbatch.md)). Arayüzü http://127.0.0.1:4041 adresindedir.
+`spark-detect`, `logs.raw`'ı okuyup `alerts` topic'ine alarm yazar ([ADR-0009](../adr/0009-hibrit-tespit.md), [ADR-0010](../adr/0010-tespit-foreachbatch.md)). Arayüzü http://127.0.0.1:4041 adresindedir. Profil `hdfs`; bu bölümdeki `docker compose` komutlarına `--profile hdfs` eklenir. İz B'nin eşi `spark-detect-demo`dur (profil `demo`, arayüz 4042, checkpoint `/checkpoints/detect-demo`, model `deeplog-demo-v1`, kaynak `^demo-`, oturum zaman aşımı 10 sn).
 
 | Ortam değişkeni | Varsayılan | Anlamı |
 |---|---|---|
@@ -74,10 +78,42 @@ Depo kökü konteynerin `/opt/deeplog` dizinine salt okunur olarak bağlanır ve
 | `DETECT_SESSION_TIMEOUT_SEC` | `120` | Bu süre olay almayan oturum kapanır ve son kararı (EOS, sayım yeniliği) verilir |
 
 - **Alarmları izlemek:** `docker compose exec kafka /opt/kafka/bin/kafka-console-consumer.sh --bootstrap-server localhost:9092 --topic alerts`
-- **Model sürümünü değiştirmek:** Yeni paket `jobs/publish_model.py` ile HDFS'e yazılır (sürümler değişmez, üzerine yazılmaz). Ardından `infra/` dizininde `DETECT_MODEL=<yeni> docker compose up -d spark-detect` çalıştırılır (değişken `.env` dosyasına da yazılabilir). Çalışırken model değiştirme yoktur.
-- **Kod değişikliği:** Depo kökü bu servise bağlı olduğu için `docker compose restart spark-detect` yeterlidir. Job `latest` offset'ten başlar ve checkpoint'ten devam eder; açık oturumların durumu bellekte olduğundan yeniden başlatmada kaybolur (RT-08).
-- **Checkpoint'i sıfırlamak:** `docker compose stop spark-detect`, ardından `docker compose exec namenode hdfs dfs -rm -r -f /checkpoints/detect` ve `docker compose up -d spark-detect`.
+- **Model sürümünü değiştirmek:** Yeni paket `jobs/publish_model.py` ile HDFS'e yazılır (sürümler değişmez, üzerine yazılmaz). Eski modelin oturum durumu yeni modelle kullanılamaz: önce checkpoint sıfırlanır (aşağıda). Ardından `infra/` dizininde `DETECT_MODEL=<yeni> docker compose up -d spark-detect` çalıştırılır (değişken `.env` dosyasına da yazılabilir). Çalışırken model değiştirme yoktur.
+- **Kod değişikliği:** Depo kökü bu servise bağlı olduğu için `docker compose restart spark-detect` yeterlidir. İlk çalıştırmada `latest` offset'ten başlar; sonraki başlatmalarda checkpoint'teki offset'ten devam eder. Açık oturumların durumu her batch'ten sonra `/checkpoints/detect/detector_state/` altına yazılır ve başlarken yüklenir (RT-08; günlükte `durum yüklendi: batch N, M açık oturum`). Durum başka bir model sürümüne aitse iş başlamaz; model değiştirirken checkpoint sıfırlanmalıdır.
+- **Checkpoint'i sıfırlamak:** `docker compose stop spark-detect`, ardından `docker compose exec namenode hdfs dfs -rm -r -f /checkpoints/detect` ve `docker compose up -d spark-detect`. Oturum durumu checkpoint'in içinde olduğu için onunla birlikte silinir; ikisi ayrı ayrı silinmemelidir.
 - **Gecikme ve tutarlılık ölçümü:** `uv run --group ml python -m ml.exp03` (EXP-03). Önce yığın açık ve model paketi `data/models/<ad>` altında yerelde de bulunmalıdır.
+
+## Demo hedef sistem (`demo-app`, İz B)
+
+[ADR-0011](../adr/0011-demo-sistem.md). Profil `demo` ile açılır; adres http://127.0.0.1:8100 (`DEMO_PORT` ile değişir).
+
+```bash
+docker compose --profile demo up -d --wait demo-app
+curl -s http://127.0.0.1:8100/health          # status, disk_used_pct, mem_bytes, mem_limit_bytes
+curl -s -X POST -H "X-Request-ID: deneme-1" -d '{"a":1}' http://127.0.0.1:8100/api/orders/5
+```
+
+- Loglar `logs.raw`'a `source = demo-app`, `session_key = X-Request-ID` ile gider. `/health` ve `/fault/*` log üretmez.
+- Siparişler kalıcı `demo_data` volume'undadır (`/app/var/data`); geçici dizin 64 MB'lık tmpfs'tedir (`/app/var/tmp`, yeniden başlatmada boşalır). Yeni volume boş başlar: model dolu depoya alışık olduğu için deneyden önce yük üreteci ~10 dk çalıştırılır (yoksa 'order not found' artışı yanlış alarm üretir).
+- **Arıza uçları** (`FAULTS_ENABLED=true` iken; normalde enjektör kullanır, REM-02): `POST /fault/fill?mb_per_s=1` (disk doldurma), `POST /fault/leak?mb_per_s=4` (bellek sızıntısı), `POST /fault/hang` (yanıt vermeme), `POST /fault/clear` (enjeksiyonu durdurur; çöp dosyaları silmez).
+- **Arıza enjektörü** (REM-02): `uv run python -m demo_target.inject disk|leak|kill|hang [--out kayit.jsonl]`. Önce servisin sağlıklı olduğunu doğrular, arızayı enjekte eder ve sentetik isteğin (probe) ilk başarısız olduğu anı `failure_time` olarak yazar. `kill` için Docker CLI gerekir.
+- Elle temizlik: `docker compose exec demo-app sh -c 'rm -f /app/var/tmp/junk-*.bin'`.
+- `restart: "no"` bilinçlidir: çöken servisi Remediator kaldırır. Elle kaldırmak için `docker compose --profile demo up -d demo-app`.
+
+## Remediator (otonom aksiyonlar, İz B)
+
+[ADR-0005](../adr/0005-remediator-ayri-servis.md), [ADR-0011](../adr/0011-demo-sistem.md). Profil `demo`. Varsayılan **dry-run**'dır: karar verir ve `actions`'a yazar ama aksiyonu çalıştırmaz.
+
+| İş | Komut (infra/ dizininde) |
+|---|---|
+| Aksiyonları gerçekten çalıştır | `REMEDIATION_DRY_RUN=false docker compose --profile demo up -d remediator` |
+| **Tüm aksiyonları durdur (kill switch)** | `AUTOREMEDIATION_ENABLED=false docker compose --profile demo up -d remediator` |
+| Kararları izle | `docker compose logs -f remediator` (yalnızca aksiyonlu kararlar) ya da `actions` topic'i |
+| Disk temizliğini elle dene | `docker compose exec remediator ansible-playbook -i deeplog-demo-app-1, remediation/playbooks/disk_cleanup.yml` |
+
+- Korumalar: aynı alarm bir kez, hedef başına 5 dk bekleme (`REMEDIATION_COOLDOWN_SEC`), saatte en fazla 6 aksiyon (`REMEDIATION_MAX_PER_HOUR`). EXP-04 koşularını sıklaştırmak için ilk ikisi kısaltılabilir; EXP-05 (K8) varsayılanlarla koşar.
+- Remediator `/health`'i saniyede bir yoklar; 3 ardışık başarısızlık `service_unresponsive` kuralını tetikler.
+- Durum bellektedir; Remediator yeniden başlarsa tekrar engelleme ve bekleme sayaçları sıfırlanır.
 
 ## Çökme davranışı
 
@@ -98,7 +134,7 @@ docker inspect deeplog-<servis>-1 --format '{{.RestartCount}}'
 
 | Belirti | Neden | Çözüm |
 |---|---|---|
-| `spark-ingest` sürekli yeniden başlıyor; günlükte "Some data may have been lost because they are not available in Kafka any more" | Yığın 24 saatten uzun kapalı kaldı; tüketilmemiş kayıtlar Kafka'nın saklama süresi dolunca silindi | Metrik akışı bu durumda uyarıyla devam eder (`failOnDataLoss=false`). Durursa log akışıdır (risk R-14): kayıp aralığı `verify_ingest` ile raporla, sonra karar ver. Önlem: yığını kapatmadan önce ingest'in birikimi bitirmesini bekle |
+| `spark-ingest` sürekli yeniden başlıyor; günlükte "Some data may have been lost because they are not available in Kafka any more" | Yığın 24 saatten uzun kapalı kaldı; tüketilmemiş kayıtlar Kafka'nın saklama süresi dolunca silindi | Metrik akışı bu durumda uyarıyla devam eder (`failOnDataLoss=false`). Durursa log akışıdır (risk R-14): kayıp aralığı raporla (checkpoint'teki son işlenen offset'ler `hdfs dfs -cat /checkpoints/ingest_raw/logs/offsets/<son>` ile Kafka'daki en eski offset'ler `kafka-get-offsets.sh --time -2` arasındaki fark; ya da `verify_ingest`) ve risk kaydına yaz. Atlama kararı verilirse `INGEST_LOGS_FAIL_ON_DATA_LOSS=false docker compose up -d --wait spark-ingest`, birikim eriyince (son commit, offset dosyasıyla aynı numarada) hemen `docker compose up -d --wait spark-ingest` ile katı moda dön. Tespit işleri (`spark-detect`, `spark-detect-demo`) de `logs.raw`'ı okuduğu için aynı hatayla döner; ingest ayağa kalksa bile alarm üretilmez. Onlarda da `DETECT_FAIL_ON_DATA_LOSS=false docker compose --profile demo up -d --wait spark-detect-demo` (iz A için `--profile hdfs ... spark-detect`); `/checkpoints/detect-demo` (ya da `/checkpoints/detect`) altında son commit son offset dosyasına yetişince değişkensiz yeniden başlatarak katı moda dön. Önlem: yığını kapatmadan önce ingest'in birikimi bitirmesini bekle |
 | NameNode `healthy` olmuyor | Volume izinleri | `docker compose up hdfs-volume-init` çıktısına bak |
 | `spark-job` HDFS'e yazamıyor, `Connection refused` | DataNode henüz kayıt olmamış | `docker compose exec namenode hdfs dfsadmin -report` ile canlı DataNode sayısına bak |
 | Executor'lar sürücüye bağlanamıyor | `spark.driver.host` yanlış | `spark-job` servisinin entrypoint'i IP'yi `hostname -i` ile verir; servis tanımı değiştiyse kontrol et |
