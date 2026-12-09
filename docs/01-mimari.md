@@ -207,9 +207,9 @@ Geliştirme makinesinde 32 GB RAM var. WSL2 12 GB bellek ve 6 çekirdekle sını
 | demo-app (profil `demo`; 64 MB tmpfs diski bellek sınırına sayılır) | 8100 | 384 MB |
 | remediator (profil `demo`) | – | 256 MB |
 | remediation-proxy (profil `demo`; yalnızca iç `remediation` ağında) | – | 64 MB |
-| panel-api (planlanan) | 8001 | 256 MB |
+| panel-api (profil `demo` ve `hdfs`) | 8001 | 256 MB |
 
-Toplamlar [tests/test_compose.py](../tests/test_compose.py) ile profil bazında denetlenir. Profilsiz (hep açık) servisler 7,2 GB tutar; `hdfs` profiliyle 8,7 GB, `demo` profiliyle 8,7 GB, `jobs` profiliyle 8,2 GB olur. `hdfs` ve `demo` aynı anda açılmaz: ikisi de bir tespit sürücüsü ve bir worker çekirdeği ister.
+Toplamlar [tests/test_compose.py](../tests/test_compose.py) ile profil bazında denetlenir. Profilsiz (hep açık) servisler 7,2 GB tutar; `hdfs` profiliyle 8,9 GB, `demo` profiliyle 9,3 GB, `jobs` profiliyle 8,2 GB olur. `hdfs` ve `demo` aynı anda açılmaz: ikisi de bir tespit sürücüsü ve bir worker çekirdeği ister.
 
 Worker 3 çekirdek ve 3 GB executor belleği sunar. Her Spark uygulaması 1 çekirdek ve 1 GB ile sınırlıdır (`spark.cores.max`); bu sayede sürekli çalışan `spark-ingest` ve `spark-detect`'in yanında aynı anda bir `spark-job` daha çalışabilir. `spark-detect` skorlamayı executor'da değil sürücüde yaptığı için sürücü belleği daha büyüktür. Docker Compose profilleriyle yalnızca o anki iş için gereken servisler açılır. Örneğin model eğitimi sırasında panel ve demo sistem kapalı tutulur.
 

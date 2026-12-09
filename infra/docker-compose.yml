@@ -448,6 +448,35 @@ services:
       retries: 3
       start_period: 15s
 
+  # UI-01: Panel API (alerts, actions, son loglar -> WebSocket). İki izde de açılır; model eğitimi
+  # sırasında kapalı kalsın diye profilsiz değil. Demo imajı FastAPI ve uvicorn'u zaten içerir.
+  panel-api:
+    image: deeplog-demo:1
+    build: images/demo
+    profiles: ["demo", "hdfs"]
+    init: true
+    restart: on-failure
+    command: ["python", "-m", "uvicorn", "panel.api:app", "--host", "0.0.0.0", "--port", "8001",
+              "--no-access-log"]
+    environment:
+      KAFKA_BOOTSTRAP: kafka:29092
+      PANEL_LOG_SOURCES: ${PANEL_LOG_SOURCES:-^demo-}
+    volumes:
+      - ..:/opt/deeplog:ro
+    ports:
+      - "127.0.0.1:8001:8001"
+    depends_on:
+      kafka-init:
+        condition: service_completed_successfully
+    mem_limit: 256m
+    healthcheck:
+      test: ["CMD", "python", "-c",
+             "import urllib.request; urllib.request.urlopen('http://localhost:8001/health', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+
   # İş göndermek için: docker compose --profile jobs run --rm spark-job /opt/deeplog/jobs/<betik>.py
   spark-job:
     <<: *spark-driver
