@@ -279,6 +279,7 @@ services:
       DETECT_MODEL: ${DETECT_MODEL:-hdfs-v1}
       DETECT_TRIGGER: ${DETECT_TRIGGER:-2 seconds}
       DETECT_SESSION_TIMEOUT_SEC: ${DETECT_SESSION_TIMEOUT_SEC:-120}
+      DETECT_FAIL_ON_DATA_LOSS: ${DETECT_FAIL_ON_DATA_LOSS:-true}  # R-14, runbook
     ports:
       - "127.0.0.1:4041:4040"
     depends_on:
@@ -312,6 +313,7 @@ services:
       DETECT_TRIGGER: ${DETECT_TRIGGER:-2 seconds}
       # İstek oturumu ms'ler sürer; zaman aşımı istemcinin 2 sn'lik zaman aşımından uzun olmalı.
       DETECT_SESSION_TIMEOUT_SEC: ${DETECT_DEMO_SESSION_TIMEOUT_SEC:-10}
+      DETECT_FAIL_ON_DATA_LOSS: ${DETECT_FAIL_ON_DATA_LOSS:-true}  # R-14, runbook
     ports:
       - "127.0.0.1:4042:4040"
     depends_on:

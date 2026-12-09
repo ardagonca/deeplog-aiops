@@ -1,1 +1,0 @@
-{"scenario": "disk", "kind": "gradual", "mode": "observe", "inject_time": "2026-12-04T19:40:26.203Z", "first_alert_seen": "2026-12-04T19:41:21.094Z", "alerts": 194, "failure_time": "2026-12-04T19:41:30.333Z", "lead_time_s": 9.239, "decisions": {"skipped_disabled": 194}, "run": 1}

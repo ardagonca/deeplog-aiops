@@ -41,6 +41,8 @@ MAX_OFFSETS = 200_000
 CHECKPOINT = os.environ.get("DETECT_CHECKPOINT", "/checkpoints/detect")
 SOURCES = os.environ.get("DETECT_SOURCES", "^(?!demo-)")  # varsayılan: demo izi dışındaki her şey
 STATE_DIR = f"{CHECKPOINT}/detector_state"
+# kayıp sessizce geçilmez; aralık raporlandıktan sonra tek seferlik atlamak için false (R-14)
+FAIL_ON_DATA_LOSS = os.environ.get("DETECT_FAIL_ON_DATA_LOSS", "true") != "false"
 KEEP_STATES = 2
 
 
@@ -203,6 +205,7 @@ def main() -> None:
         .option("subscribe", "logs.raw")
         .option("startingOffsets", "latest")
         .option("maxOffsetsPerTrigger", MAX_OFFSETS)
+        .option("failOnDataLoss", str(FAIL_ON_DATA_LOSS).lower())
         .load()
         .select(
             F.from_json(F.col("value").cast("string"), LOG_EVENT_DDL).alias("e"),
