@@ -83,7 +83,7 @@ Bu dosya projenin backlog'udur (18.11.2026'da resmi takvime göre yeniden planla
 | REM-05 | Aksiyonlar: Docker Engine API (yalıtılmış vekil) ile restart; Ansible `disk_cleanup` playbook'u (yalnızca izinli dizinler) | Her aksiyon dry-run ve gerçek modda test edildi | 8 | Must | REM-04 | ✅ S6 |
 | REM-06 | Korumalar: allowlist, `alert_id` ile tekrar engelleme, cooldown, saatlik üst sınır, kill switch, dry-run varsayılan; her karar `actions` topic'ine yazılıyor | Her koruma için birim testi var | 6 | Must | REM-04 | ✅ S6 |
 | REM-07 | Bildirim (Slack webhook; tanımlı değilse yalnızca log) | – | 2 | Could | REM-05 | S7 |
-| REM-08 | EXP-04: 4 senaryo × 20 koşu | K6, K7 ve K9 sonuçları | 10 | Must | REM-06 | S7 |
+| REM-08 | EXP-04: 4 senaryo × 20 koşu | K6, K7 ve K9 sonuçları ([remediate](../experiments/EXP-04/2026-12-04_2047-remediate/ozet.md): K7 80/80, K6 p95 ≤ 6,1 sn; [observe](../experiments/EXP-04/2026-12-08_2244-observe/ozet.md): öncü süre medyan disk 10,5 sn / leak 24,5 sn, 39/40 arızadan önce) | 10 | Must | REM-06 | S7 |
 | REM-09 | EXP-05: 2 saatlik normal yük koşusu | K8 sonucu | 3 | Must | REM-06 | S7 |
 | REM-10 | Runbook: otonom aksiyonları durdurma ve aksiyon geçmişini inceleme | – | 2 | Should | REM-06 | ✅ S7 |
 

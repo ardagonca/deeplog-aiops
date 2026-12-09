@@ -1,0 +1,20 @@
+{
+  "disk": {
+    "kosu": 20,
+    "olculen": 20,
+    "onceden": 20,
+    "oncu_medyan_s": 10.512,
+    "oncu_min_s": 9.315,
+    "oncu_max_s": 11.728,
+    "wilcoxon_p_buyuk_0": 4.4224575106059504e-05
+  },
+  "leak": {
+    "kosu": 20,
+    "olculen": 20,
+    "onceden": 19,
+    "oncu_medyan_s": 24.484,
+    "oncu_min_s": -3.906,
+    "oncu_max_s": 25.816,
+    "wilcoxon_p_buyuk_0": 1.9073486328125e-06
+  }
+}

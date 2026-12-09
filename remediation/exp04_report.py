@@ -136,6 +136,7 @@ def summarize(recs: list[dict]) -> dict:
             summary[s] = {
                 "kosu": len(rs),
                 "olculen": len(leads),
+                "onceden": sum(v > 0 for v in leads),  # alarm arızadan önce
                 "oncu_medyan_s": round(statistics.median(leads), 3) if leads else None,
                 "oncu_min_s": min(leads, default=None),
                 "oncu_max_s": max(leads, default=None),
@@ -175,14 +176,15 @@ def to_markdown(name: str, summary: dict, recs: list[dict]) -> str:
             )
     else:
         lines += [
-            "| Senaryo | Koşu | Ölçülen | Öncü süre medyan (sn) | min / max (sn) "
+            "| Senaryo | Koşu | Ölçülen | Arızadan önce | Öncü süre medyan (sn) | min / max (sn) "
             "| Wilcoxon p (medyan > 0) |",
-            "|---|---|---|---|---|---|",
+            "|---|---|---|---|---|---|---|",
         ]
         for s, v in summary.items():
             p = v["wilcoxon_p_buyuk_0"]
             lines.append(
-                f"| {NAMES.get(s, s)} | {v['kosu']} | {v['olculen']} | {f(v['oncu_medyan_s'])} "
+                f"| {NAMES.get(s, s)} | {v['kosu']} | {v['olculen']} | {v['onceden']} "
+                f"| {f(v['oncu_medyan_s'])} "
                 f"| {f(v['oncu_min_s'])} / {f(v['oncu_max_s'])} "
                 f"| {'–' if p is None else f'{p:.2e}'} |"
             )

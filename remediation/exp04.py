@@ -288,7 +288,8 @@ def main() -> int:
             leads = [r["lead_time_s"] for r in rs if r["lead_time_s"] is not None]
             summary[s] = {
                 "runs": len(rs),
-                "with_lead": len(leads),
+                "measured": len(leads),
+                "with_lead": sum(v > 0 for v in leads),  # alarm arızadan önce
                 "lead_median_s": statistics.median(leads) if leads else None,
                 "lead_min_s": min(leads, default=None),
                 "wilcoxon_p_greater_0": _wilcoxon(leads),
