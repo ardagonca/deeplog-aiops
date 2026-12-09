@@ -31,7 +31,7 @@ Tek seferlik servisler (`kafka-init`, `hdfs-volume-init`, `hdfs-init`) her açı
 | Spark master | http://localhost:8080 |
 | Spark worker | http://localhost:8081 |
 | Ingest işi (Spark UI, Structured Streaming sekmesi) | http://localhost:4040 |
-| Panel API (profil `demo` veya `hdfs`): `/health`, `/api/snapshot`, WebSocket `/ws` | http://localhost:8001 |
+| Panel (profil `demo` veya `hdfs`; önce `panel/web` içinde `npm ci && npm run build`, bkz. [panel/web/README.md](../../panel/web/README.md)). API: `/health`, `/api/snapshot`, WebSocket `/ws` | http://localhost:8001 |
 | Kafka (makineden erişim) | `127.0.0.1:9092` |
 | Kafka (konteynerler arası) | `kafka:29092` |
 

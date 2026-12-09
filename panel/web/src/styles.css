@@ -1,0 +1,295 @@
+/* Renk çiftleri WCAG AA'yı geçer (metin ≥ 4,5:1); durum yalnızca renkle değil, metinle de verilir. */
+:root {
+  --bg: #f5f6f8;
+  --surface: #ffffff;
+  --text: #16181d;
+  --muted: #4b5262;
+  --border: #d6d9df;
+  --focus: #0b57d0;
+  --ok-fg: #0f5323;
+  --ok-bg: #dcf5e3;
+  --bad-fg: #8c0a1f;
+  --bad-bg: #fde4e6;
+  --warn-fg: #5c4300;
+  --warn-bg: #fff3c4;
+  font-family: system-ui, "Segoe UI", Roboto, sans-serif;
+  font-size: 15px;
+  color: var(--text);
+  background: var(--bg);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+}
+
+:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.skip {
+  position: absolute;
+  left: 8px;
+  top: -40px;
+  padding: 8px 12px;
+  background: var(--surface);
+  color: var(--focus);
+  z-index: 1;
+}
+
+.skip:focus {
+  top: 8px;
+}
+
+header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 24px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+}
+
+h1 {
+  font-size: 1.25rem;
+  margin: 0;
+}
+
+h2 {
+  font-size: 1rem;
+  margin: 0;
+}
+
+.conn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  color: var(--muted);
+}
+
+.dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #8a909c;
+}
+
+.conn.open .dot {
+  background: #1a7f37;
+}
+
+.conn.closed .dot {
+  background: #b3261e;
+}
+
+main {
+  padding: 16px 24px 24px;
+  display: grid;
+  gap: 16px;
+}
+
+.kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px;
+  margin: 0;
+}
+
+.kpi {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 12px 16px;
+}
+
+.kpi dt {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.kpi dd {
+  margin: 4px 0 0;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.kpi-value {
+  font-size: 1.6rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.kpi-hint {
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(420px, 100%), 1fr));
+  gap: 16px;
+}
+
+.panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  min-width: 0;
+}
+
+.panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--border);
+}
+
+.count {
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.scroll {
+  max-height: 340px;
+  overflow: auto;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+}
+
+th,
+td {
+  text-align: left;
+  padding: 6px 12px;
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+}
+
+td.wrap {
+  white-space: normal;
+}
+
+th {
+  position: sticky;
+  top: 0;
+  background: var(--surface);
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.mono,
+.logs {
+  font-family: ui-monospace, Consolas, monospace;
+}
+
+.empty {
+  color: var(--muted);
+  padding: 16px;
+  margin: 0;
+}
+
+.badge {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.8rem;
+}
+
+.badge.ok {
+  color: var(--ok-fg);
+  background: var(--ok-bg);
+}
+
+.badge.bad {
+  color: var(--bad-fg);
+  background: var(--bad-bg);
+}
+
+.badge.warn {
+  color: var(--warn-fg);
+  background: var(--warn-bg);
+}
+
+.tag {
+  margin-left: 6px;
+  padding: 0 6px;
+  border: 1px solid var(--muted);
+  border-radius: 4px;
+  font-size: 0.75rem;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+button {
+  font: inherit;
+  padding: 4px 14px;
+  border: 1px solid var(--muted);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--text);
+  cursor: pointer;
+}
+
+button[aria-pressed="true"] {
+  background: var(--text);
+  color: var(--surface);
+}
+
+.logs {
+  list-style: none;
+  margin: 0;
+  padding: 4px 0;
+  font-size: 0.82rem;
+}
+
+.logs li {
+  display: grid;
+  grid-template-columns: 6.5em 4.5em 9em 1fr;
+  gap: 8px;
+  padding: 2px 16px;
+}
+
+.log-time,
+.log-source {
+  color: var(--muted);
+}
+
+.log-msg {
+  overflow-wrap: anywhere;
+}
+
+.log-level.error {
+  color: var(--bad-fg);
+  font-weight: 600;
+}
+
+.log-level.warning,
+.log-level.warn {
+  color: var(--warn-fg);
+  font-weight: 600;
+}
