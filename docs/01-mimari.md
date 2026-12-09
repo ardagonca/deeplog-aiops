@@ -242,7 +242,7 @@ DeepLog/
 ├── ml/                   # DeepLog, IF baseline, skor fonksiyonu, değerlendirme
 ├── remediation/          # remediator servisi, playbooks/
 ├── demo_target/          # demo uygulama, yük üreteci, arıza enjektörü (Python paketi)
-├── dashboard/            # api/ (FastAPI), web/ (React)
+├── panel/                # api.py (FastAPI), web/ (React, Vite)
 ├── experiments/          # EXP-XX config'leri ve üretilen sonuçlar
 ├── tests/
 └── data/                 # git dışında: indirilen veri setleri

@@ -72,3 +72,13 @@ def test_slow_client_is_marked_for_disconnect():
     hub._offer(q, {"n": 1})
     hub._offer(q, {"n": 2})
     assert q in hub.overflowed
+
+
+def test_serves_built_panel_without_shadowing_api(tmp_path):
+    (tmp_path / "index.html").write_text("<p>panel</p>", encoding="utf-8")
+    client = TestClient(create_app(Hub(), web_dist=tmp_path))
+    assert "panel" in client.get("/").text
+    assert client.get("/api/snapshot").json() == {"alerts": [], "actions": [], "logs": []}
+    with client.websocket_connect("/ws") as ws:
+        assert ws.receive_json()["type"] == "snapshot"
+    assert TestClient(create_app(Hub(), web_dist=tmp_path / "yok")).get("/").status_code == 404

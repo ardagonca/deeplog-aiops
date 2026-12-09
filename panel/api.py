@@ -3,6 +3,7 @@ tutar ve WebSocket ile panele yayar (docs/01-mimari.md §2, §3.1).
 
   GET /health         Kafka tüketicisinin son mesaj zamanı
   GET /api/snapshot   son kayıtlar: {"alerts": [...], "actions": [...], "logs": [...]}
+  GET /               panel (panel/web/dist; yoksa sunulmaz, bkz. panel/web/README.md)
   WS  /ws             önce {"type": "snapshot", ...}, sonra her kayıt için
                       {"type": "alert"|"action"|"log", "data": {...}, "panel_time": "..."}
 
@@ -27,8 +28,10 @@ import uuid
 from collections import deque
 from contextlib import asynccontextmanager
 from dataclasses import asdict
+from pathlib import Path
 
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect
+from fastapi.staticfiles import StaticFiles
 
 from ingestion.schemas import ActionEvent, AlertEvent, LogEvent
 from remediation.service import log, now_iso
@@ -38,6 +41,7 @@ TOPICS = {"alerts": ("alert", AlertEvent), "actions": ("action", ActionEvent),
 CHANNELS = {"alert": "alerts", "action": "actions", "log": "logs"}
 KEYS = {"alert": "alert_id", "action": "action_id"}  # Kafka en az bir kez: tekrarlar ayıklanır
 CLIENT_QUEUE = 1000
+WEB_DIST = Path(__file__).parent / "web" / "dist"
 
 
 class Hub:
@@ -125,7 +129,7 @@ def consume(hub: Hub, bootstrap: str, log_sources: re.Pattern) -> None:
         route(hub, msg.topic(), msg.value(), log_sources)
 
 
-def create_app(hub: Hub | None = None) -> FastAPI:
+def create_app(hub: Hub | None = None, web_dist: Path = WEB_DIST) -> FastAPI:
     hub = hub or Hub(int(os.environ.get("PANEL_BUFFER", "200")))
     bootstrap = os.environ.get("KAFKA_BOOTSTRAP", "")
     log_sources = re.compile(os.environ.get("PANEL_LOG_SOURCES", "^demo-"))
@@ -166,6 +170,8 @@ def create_app(hub: Hub | None = None) -> FastAPI:
         finally:
             hub.disconnect(q)
 
+    if web_dist.is_dir():  # en sonda: / altındaki statik dosyalar API yollarını gölgelemesin
+        app.mount("/", StaticFiles(directory=web_dist, html=True), name="web")
     return app
 
 

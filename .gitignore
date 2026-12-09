@@ -30,3 +30,7 @@ Thumbs.db
 .DS_Store
 # EXP-03 oturum listesi tohumdan (0) yeniden üretilir
 experiments/EXP-03/*/blocks.txt
+
+# Panel (UI-02): bağımlılıklar ve derleme çıktısı; dist `npm run build` ile üretilir
+node_modules/
+panel/web/dist/

@@ -92,7 +92,7 @@ Bu dosya projenin backlog'udur (18.11.2026'da resmi takvime göre yeniden planla
 | ID | İş | Kabul kriteri | Sa | Öncelik | Bağımlılık | Sprint |
 |---|---|---|---|---|---|---|
 | UI-01 | Panel API: FastAPI, Kafka tüketimi, WebSocket yayını (alerts, actions, son loglar) | Bağlantı koparsa istemci yeniden bağlanıyor (sunucu tarafı: yeniden bağlanana snapshot, yavaş istemciye 1013; istemci UI-02'de) | 6 | Must | RT-03, REM-06 | ✅ S9 |
-| UI-02 | React panel: canlı log akışı, alarm listesi, aksiyon geçmişi, KPI kartları | Klavyeyle gezilebiliyor; renk kontrastı WCAG AA | 12 | Must | UI-01 | S9 |
+| UI-02 | React panel: canlı log akışı, alarm listesi, aksiyon geçmişi, KPI kartları | Klavyeyle gezilebiliyor; renk kontrastı WCAG AA (tüm renk çiftleri ≥ 4,5:1, odak ve durum noktaları ≥ 3:1; [panel/web/README.md](../panel/web/README.md)) | 12 | Must | UI-01 | ✅ S9 |
 | UI-03 | Batch görünümü: günlük özetin Spark ile üretilmesi ve panelde gösterilmesi | – | 4 | Could | UI-02 | S9 |
 | UI-04 | E2E test: compose up → arıza enjeksiyonu → alarm → aksiyon → panelde görünür | Tek komutla çalışıyor | 6 | Must | UI-02 | S10 |
 | UI-05 | EXP-06: panel gecikmesi | K10 sonucu | 2 | Must | UI-02 | S10 |
